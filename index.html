@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat</title>
+</head>
+
+<body>
+    <div>
+        <input type="text" placeholder="Username" id="userNameInput">
+        <button id="connectionButton" onclick="connect()">Connect</button>
+    </div>
+    <div id="chatBox"></div>
+    <div>
+        <input type="text" placeholder="Enter message" id="messageInput" disabled>
+        <button id="sendButton" onclick="sendMessage()" disabled>Send message</button>
+    </div>
+
+    <script>
+        let socket;
+        const usernameInput = document.getElementById("userNameInput");
+        const connectionButton = document.getElementById("connectionButton");
+        const chatBox = document.getElementById("chatBox");
+        const messageInput = document.getElementById("messageInput")
+        const sendButton = document.getElementById("sendButton")
+
+        function connect() {
+            const username = usernameInput.value || "user";
+            const wsUrl = `ws://localhost:5292/api/chat/ws?username=${encodeURIComponent(username)}`;
+
+
+            socket = new WebSocket(wsUrl);
+
+            socket.onopen = () => {
+                appendMessage("[System]: Connect to server!")
+                messageInput.disabled = false;
+                sendButton.disabled = false;
+                connectionButton.disabled = true;
+            }
+
+            socket.onmessage = (event)=>{
+                appendMessage(event.data);
+            }
+
+            socket.onclose = ()=>{
+                appendMessage("[System] Connection is ended");
+                messageInput.disabled =true;
+                sendButton.disabled = true;
+                connectionButton.disabled = false;
+            }
+        }
+
+        function sendMessage(){
+            const text = messageInput.value.trim();
+            if(text && socket && socket.readyState == WebSocket.OPEN){
+                socket.send(text);
+                messageInput.value = "";
+            }
+        }
+
+        function appendMessage(text){
+            const p = document.createElement('p');
+            p.style.margin = "5px 0";
+            p.innerText = text;
+            chatBox.appendChild(p);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+
+</html>
